@@ -9,10 +9,9 @@ const path = require("node:path");
 const { Store } = require("../src/store");
 const { createServer } = require("../src/server");
 
-function tempFile(t) {
+function tempFile() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wal-kv-server-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  return path.join(dir, "data.log");
+  return { dir, file: path.join(dir, "data.log") };
 }
 
 function makeClient(socket) {
@@ -59,19 +58,23 @@ async function connect(port) {
   return { socket, client: makeClient(socket) };
 }
 
-async function startService(t, file) {
+async function startService(t, { dir, file }) {
   const store = Store.open(file, { sync: "never" });
   const service = createServer(store, { port: 0 });
   const address = await service.listen();
   t.after(async () => {
-    await service.close();
-    store.close();
+    try {
+      await service.close();
+    } finally {
+      store.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
   return { store, port: address.port };
 }
 
 test("SET / GET / DEL 走完一轮", async (t) => {
-  const { port } = await startService(t, tempFile(t));
+  const { port } = await startService(t, tempFile());
   const { client, socket } = await connect(port);
   t.after(() => socket.destroy());
 
@@ -95,7 +98,7 @@ test("SET / GET / DEL 走完一轮", async (t) => {
 });
 
 test("值里可以带空格，参数缺失会报错", async (t) => {
-  const { port } = await startService(t, tempFile(t));
+  const { port } = await startService(t, tempFile());
   const { client, socket } = await connect(port);
   t.after(() => socket.destroy());
 
@@ -111,7 +114,7 @@ test("值里可以带空格，参数缺失会报错", async (t) => {
 });
 
 test("KEYS 以 END 结尾，STATS 是可解析的 JSON", async (t) => {
-  const { port } = await startService(t, tempFile(t));
+  const { port } = await startService(t, tempFile());
   const { client, socket } = await connect(port);
   t.after(() => socket.destroy());
 
@@ -132,7 +135,7 @@ test("KEYS 以 END 结尾，STATS 是可解析的 JSON", async (t) => {
 });
 
 test("COMPACT 会让日志变小", async (t) => {
-  const { port, store } = await startService(t, tempFile(t));
+  const { port, store } = await startService(t, tempFile());
   const { client, socket } = await connect(port);
   t.after(() => socket.destroy());
 
@@ -151,7 +154,7 @@ test("COMPACT 会让日志变小", async (t) => {
 });
 
 test("未知命令返回 ERR，QUIT 正常收尾", async (t) => {
-  const { port } = await startService(t, tempFile(t));
+  const { port } = await startService(t, tempFile());
   const { client, socket } = await connect(port);
   t.after(() => socket.destroy());
 

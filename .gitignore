@@ -1,0 +1,6 @@
+node_modules/
+coverage/
+*.compact
+/data.log
+*.log
+.DS_Store

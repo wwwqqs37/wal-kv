@@ -1,0 +1,19 @@
+{
+  "name": "wal-kv",
+  "version": "0.1.0",
+  "private": true,
+  "description": "带预写日志的持久化键值存储：CRC 校验、撕裂尾部恢复、压实、TCP 服务与 CLI，零依赖",
+  "license": "MIT",
+  "main": "src/store.js",
+  "bin": {
+    "wal-kv": "bin/kv.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node bin/kv.js serve",
+    "test": "node --test",
+    "bench": "node bin/kv.js bench --count 100000"
+  }
+}

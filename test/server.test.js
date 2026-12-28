@@ -153,13 +153,17 @@ test("COMPACT 会让日志变小", async (t) => {
 test("未知命令返回 ERR，QUIT 正常收尾", async (t) => {
   const { port } = await startService(t, tempFile(t));
   const { client, socket } = await connect(port);
+  t.after(() => socket.destroy());
 
   client.send("FOO bar");
   assert.match(await client.readLine(), /^ERR unknown command: FOO$/);
 
+  const closed = socket.closed
+    ? Promise.resolve()
+    : new Promise((resolve) => socket.once("close", resolve));
   client.send("QUIT");
   assert.equal(await client.readLine(), "OK bye");
-  await new Promise((resolve) => socket.once("close", resolve));
+  await closed;
 });
 
 test("通过服务写入的数据在重开之后仍在", async () => {

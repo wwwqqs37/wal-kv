@@ -12,7 +12,7 @@ class Wal {
   constructor(filePath, { sync = "batch" } = {}) {
     if (!SYNC_POLICIES.has(sync)) throw new Error(`未知的 sync 策略：${sync}`);
     this.filePath = filePath;
-    this.sync = sync;
+    this.syncPolicy = sync;
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     this.fd = fs.openSync(filePath, fs.existsSync(filePath) ? "r+" : "w+");
     this.bytes = fs.fstatSync(this.fd).size;
@@ -27,12 +27,12 @@ class Wal {
     fs.writeSync(this.fd, record, 0, record.length, this.bytes);
     const offset = this.bytes;
     this.bytes += record.length;
-    if (this.sync === "always") fs.fsyncSync(this.fd);
+    if (this.syncPolicy === "always") fs.fsyncSync(this.fd);
     return offset;
   }
 
   sync() {
-    if (this.sync !== "never") fs.fsyncSync(this.fd);
+    if (this.syncPolicy !== "never") fs.fsyncSync(this.fd);
   }
 
   /**
@@ -64,7 +64,7 @@ class Wal {
 
   close() {
     try {
-      if (this.sync !== "never") fs.fsyncSync(this.fd);
+      if (this.syncPolicy !== "never") fs.fsyncSync(this.fd);
     } finally {
       fs.closeSync(this.fd);
     }

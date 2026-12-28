@@ -195,3 +195,12 @@ test("未知的 sync 策略被拒绝", (t) => {
   const file = tempFile(t);
   assert.throws(() => Store.open(file, { sync: "sometimes" }), /未知的 sync 策略/);
 });
+
+test("sync() 可正常调用且不破坏 stats().sync 策略字段", (t) => {
+  const file = tempFile(t);
+  const store = Store.open(file, { sync: "batch" });
+  store.set("k", "v");
+  assert.doesNotThrow(() => store.sync());
+  assert.equal(store.stats().sync, "batch");
+  store.close();
+});

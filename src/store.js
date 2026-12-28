@@ -86,7 +86,7 @@ class Store {
 
   /** 用只含存活键的新日志替换旧日志：先写临时文件、落盘，再原子改名。 */
   compact() {
-    const sync = this.wal.sync;
+    const sync = this.wal.syncPolicy;
     const temporary = `${this.filePath}.compact`;
     // 这里用 batch：全部记录写完再落一次盘。逐条 fsync 会让压实慢两个数量级
     // （实测 10 万键 24.6 秒 -> 0.3 秒），而 close() 本来就会 fsync 一次。
@@ -110,7 +110,7 @@ class Store {
       deadRecords: this.deadRecords,
       logBytes: this.wal.bytes,
       droppedTailBytes: this.droppedTailBytes,
-      sync: this.wal.sync,
+      sync: this.wal.syncPolicy,
     };
   }
 

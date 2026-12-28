@@ -123,6 +123,9 @@ test("KEYS 以 END 结尾，STATS 是可解析的 JSON", async (t) => {
   client.send("KEYS");
   assert.deepEqual(await client.readLines(3), ["KEY b", "KEY c", "END"]);
 
+  client.send("SYNC");
+  assert.equal(await client.readLine(), "OK");
+
   client.send("STATS");
   const line = await client.readLine();
   assert.match(line, /^STATS \{/);
